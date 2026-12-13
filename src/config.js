@@ -1,0 +1,2 @@
+export const TELEGRAM_BOT_TOKEN = "8940450032:AAGlnqGlbNJf94jEjSFqroOLgUTjrVdcsGw";
+export const TELEGRAM_CHAT_ID = "7493579175";
