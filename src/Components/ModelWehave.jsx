@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 
 const translations = {
   en: {
@@ -10,6 +11,7 @@ const translations = {
       "From everyday productivity to powerful gaming, discover a laptop designed for the way you work, create, and play.",
     viewAll: "VIEW ALL LAPTOPS",
     learnMore: "EXPLORE MODEL",
+
     models: [
       {
         number: "01",
@@ -62,6 +64,7 @@ const translations = {
       "ចាប់ពីការងារប្រចាំថ្ងៃ រហូតដល់ Gaming ដែលមានថាមពលខ្លាំង ស្វែងរក Laptop ដែលស័ក្តិសមសម្រាប់ការងារ ការច្នៃប្រឌិត និងការកម្សាន្តរបស់អ្នក។",
     viewAll: "មើល LAPTOP ទាំងអស់",
     learnMore: "ស្វែងយល់ពីម៉ូដែល",
+
     models: [
       {
         number: "01",
@@ -108,7 +111,10 @@ const translations = {
 };
 
 function ModelWehave() {
+  const navigate = useNavigate();
+
   const sectionRef = useRef(null);
+
   const [isVisible, setIsVisible] = useState(false);
 
   const [language, setLanguage] = useState(() => {
@@ -118,6 +124,10 @@ function ModelWehave() {
       return "en";
     }
   });
+
+  // ==========================================
+  // LANGUAGE
+  // ==========================================
 
   useEffect(() => {
     const handleLanguageChange = (event) => {
@@ -130,15 +140,26 @@ function ModelWehave() {
       setLanguage(newLanguage === "kh" ? "kh" : "en");
     };
 
-    window.addEventListener("language-change", handleLanguageChange);
+    window.addEventListener(
+      "language-change",
+      handleLanguageChange
+    );
 
     return () => {
-      window.removeEventListener("language-change", handleLanguageChange);
+      window.removeEventListener(
+        "language-change",
+        handleLanguageChange
+      );
     };
   }, []);
 
+  // ==========================================
+  // SCROLL ANIMATION
+  // ==========================================
+
   useEffect(() => {
     const section = sectionRef.current;
+
     if (!section) return;
 
     const observer = new IntersectionObserver(
@@ -148,13 +169,32 @@ function ModelWehave() {
           observer.unobserve(section);
         }
       },
-      { threshold: 0.12 }
+      {
+        threshold: 0.08,
+      }
     );
 
     observer.observe(section);
 
     return () => observer.disconnect();
   }, []);
+
+  // ==========================================
+  // NAVIGATE TO PRODUCTS
+  // ==========================================
+
+  const goToProducts = () => {
+    navigate("/products");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "instant",
+    });
+  };
+
+  // ==========================================
+  // CONTENT
+  // ==========================================
 
   const content = translations[language] || translations.en;
 
@@ -168,29 +208,24 @@ function ModelWehave() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700;800&display=swap');
 
-        .font-khmer {
-          font-family: 'Kantumruy Pro', sans-serif;
+        .model-section {
+          width: 100%;
         }
 
-        @keyframes modelImageReveal {
-          from {
-            opacity: 0;
-            transform: scale(1.12);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
+        .model-section.font-khmer {
+          font-family: 'Kantumruy Pro', sans-serif;
         }
 
         .model-reveal {
           opacity: 0;
           transform: translateY(35px);
-          transition: opacity .85s ease, transform .85s cubic-bezier(.22,1,.36,1);
+          transition:
+            opacity .85s ease,
+            transform .85s cubic-bezier(.22,1,.36,1);
           transition-delay: var(--delay, 0ms);
         }
 
-        .is-visible .model-reveal {
+        .model-section.is-visible .model-reveal {
           opacity: 1;
           transform: translateY(0);
         }
@@ -199,12 +234,20 @@ function ModelWehave() {
           overflow: hidden;
           border-radius: 24px;
           background: #f5f5f5;
-          transition: transform .5s ease, box-shadow .5s ease;
+          cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
+          transition:
+            transform .4s ease,
+            box-shadow .4s ease;
         }
 
         .model-card:hover {
           transform: translateY(-8px);
           box-shadow: 0 22px 55px rgba(0,0,0,.1);
+        }
+
+        .model-card:active {
+          transform: scale(.98);
         }
 
         .model-image {
@@ -221,7 +264,10 @@ function ModelWehave() {
         }
 
         .model-arrow {
-          transition: transform .35s ease, background .35s ease, color .35s ease;
+          transition:
+            transform .35s ease,
+            background .35s ease,
+            color .35s ease;
         }
 
         .model-card:hover .model-arrow {
@@ -237,6 +283,31 @@ function ModelWehave() {
         .model-button:hover {
           transform: translateY(-3px);
           background: #333;
+        }
+
+        .model-card:focus-visible,
+        .model-button:focus-visible {
+          outline: 2px solid #111;
+          outline-offset: 4px;
+        }
+
+        @media (max-width: 639px) {
+          .model-card {
+            border-radius: 18px;
+          }
+
+          .model-card:hover {
+            transform: none;
+            box-shadow: none;
+          }
+
+          .model-card:active {
+            transform: scale(.985);
+          }
+
+          .model-card .model-image {
+            transform: none;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -256,9 +327,9 @@ function ModelWehave() {
 
       <div className="mx-auto max-w-[1200px]">
 
-        {/* Heading */}
-        <div className="mb-14 flex flex-col justify-between gap-7 sm:mb-16 lg:flex-row lg:items-end">
+        {/* HEADING */}
 
+        <div className="mb-14 flex flex-col justify-between gap-7 sm:mb-16 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
 
             <div
@@ -266,6 +337,7 @@ function ModelWehave() {
               style={{ "--delay": "0ms" }}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-black" />
+
               <span className="text-[10px] font-bold tracking-[0.2em] text-gray-500">
                 {content.label}
               </span>
@@ -287,12 +359,12 @@ function ModelWehave() {
             >
               {content.description}
             </p>
-
           </div>
 
-          <a
-            href="/products"
-            className="model-reveal inline-flex w-fit items-center gap-3 rounded-full border border-gray-300 px-6 py-4 text-[10px] font-bold tracking-widest text-gray-900 hover:border-black hover:bg-black hover:text-white"
+          <button
+            type="button"
+            onClick={goToProducts}
+            className="model-reveal model-button inline-flex w-fit items-center gap-3 rounded-full border border-gray-300 px-6 py-4 text-[10px] font-bold tracking-widest text-gray-900 hover:border-black hover:bg-black hover:text-white"
             style={{ "--delay": "400ms" }}
           >
             {content.viewAll}
@@ -308,21 +380,27 @@ function ModelWehave() {
             >
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
-          </a>
+          </button>
         </div>
 
-        {/* Model Cards */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {/* MODEL CARDS */}
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
 
           {content.models.map((model, index) => (
-            <a
-              href="/products"
+            <button
+              type="button"
               key={model.number}
-              className="model-reveal model-card group block"
-              style={{ "--delay": `${index * 150 + 200}ms` }}
+              onClick={goToProducts}
+              className="model-reveal model-card group block w-full text-left"
+              style={{
+                "--delay": `${index * 150 + 200}ms`,
+              }}
+              aria-label={`${content.learnMore}: ${model.name}`}
             >
 
-              {/* Image */}
+              {/* IMAGE */}
+
               <div className="model-image-wrap relative aspect-[4/3]">
 
                 <img
@@ -332,7 +410,7 @@ function ModelWehave() {
                   className="model-image h-full w-full object-cover"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
 
                 <span className="absolute left-4 top-4 rounded-full border border-white/30 bg-black/30 px-3 py-2 text-[9px] font-bold tracking-widest text-white backdrop-blur-md">
                   {model.count}
@@ -344,7 +422,8 @@ function ModelWehave() {
 
               </div>
 
-              {/* Content */}
+              {/* CONTENT */}
+
               <div className="p-6">
 
                 <p className="mb-2 text-[9px] font-bold tracking-[0.2em] text-gray-400">
@@ -366,6 +445,7 @@ function ModelWehave() {
                   </span>
 
                   <span className="model-arrow flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 bg-white text-black">
+
                     <svg
                       viewBox="0 0 24 24"
                       fill="none"
@@ -377,15 +457,14 @@ function ModelWehave() {
                     >
                       <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
-                  </span>
 
+                  </span>
                 </div>
               </div>
-            </a>
+            </button>
           ))}
 
         </div>
-
       </div>
     </section>
   );
