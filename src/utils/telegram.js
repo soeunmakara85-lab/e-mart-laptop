@@ -1,17 +1,34 @@
+
 import { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID } from "../config";
 
 const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
 
-const money = (v) => `$${Number(v || 0).toFixed(2)}`;
+// ==========================================
+// MONEY FORMAT
+// ==========================================
 
-const escapeHtml = (str = "") =>
-  String(str)
+const money = (value) => {
+  return `$${Number(value || 0).toFixed(2)}`;
+};
+
+// ==========================================
+// ESCAPE HTML
+// ==========================================
+
+const escapeHtml = (value = "") => {
+  return String(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+};
+
+// ==========================================
+// BUILD ORDER MESSAGE
+// ==========================================
 
 export function buildOrderMessage(order) {
-  const c = order.customer;
+  const customer = order.customer;
+
   const now = new Date().toLocaleString("en-GB", {
     year: "numeric",
     month: "2-digit",
@@ -21,10 +38,15 @@ export function buildOrderMessage(order) {
     second: "2-digit",
   });
 
-  const payLabel =
-    order.paymentMethod === "aba" ? "ABA KHQR" : "Cash on Delivery";
-  const payStatus =
-    order.paymentMethod === "aba" ? "Unverified" : "Pay on Delivery";
+  const paymentLabel =
+    order.paymentMethod === "aba"
+      ? "ABA KHQR"
+      : "Cash on Delivery";
+
+  const paymentStatus =
+    order.paymentMethod === "aba"
+      ? "Unverified"
+      : "Pay on Delivery";
 
   const lines = [
     "🛒 <b>NEW ORDER RECEIVED</b>",
@@ -32,75 +54,113 @@ export function buildOrderMessage(order) {
     `<b>Order #:</b> <code>${escapeHtml(order.orderNumber)}</code>`,
     `<b>📅 Date:</b> ${escapeHtml(now)}`,
     "",
-    "👤 <b>Customer</b>",
-    `Name: ${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}`,
-    `Phone: ${escapeHtml(c.phone)}`,
+    "👤 <b>Customer Information</b>",
+    `Name: ${escapeHtml(customer.firstName)} ${escapeHtml(customer.lastName)}`,
+    `Phone: ${escapeHtml(customer.phone)}`,
   ];
 
-  if (c.email) lines.push(`Email: ${escapeHtml(c.email)}`);
-  lines.push(`Address: ${escapeHtml(c.address)}, ${escapeHtml(c.city)}`);
-  if (c.note) lines.push(`Note: ${escapeHtml(c.note)}`);
+  if (customer.email) {
+    lines.push(`Email: ${escapeHtml(customer.email)}`);
+  }
 
-  lines.push("", "📦 <b>Items</b>");
-  order.items.forEach((item, i) => {
+  lines.push(
+    `Address: ${escapeHtml(customer.address)}, ${escapeHtml(customer.city)}`
+  );
+
+  if (customer.note) {
+    lines.push(`Note: ${escapeHtml(customer.note)}`);
+  }
+
+  lines.push("", "📦 <b>ORDER ITEMS</b>", "");
+
+  order.items.forEach((item, index) => {
+    const quantity = Number(item.quantity || 0);
+    const price = Number(item.price || 0);
+
     lines.push(
-      `${i + 1}. ${escapeHtml(item.name)}\n` +
-        `   ${item.quantity} × ${money(item.price)} = ${money(
-          item.price * item.quantity
-        )}`
+      `<b>${index + 1}. ${escapeHtml(item.name)}</b>\n` +
+      `   ${quantity} × ${money(price)} = ${money(price * quantity)}`
     );
   });
 
   lines.push(
     "",
+    "━━━━━━━━━━━━━━━━━━",
     `Subtotal: ${money(order.subtotal)}`,
     `Delivery: ${money(order.deliveryFee)}`,
     `<b>TOTAL: ${money(order.total)}</b>`,
     "",
-    `💳 Payment: <b>${payLabel}</b>`,
-    `Status: <b>${payStatus}</b>`
+    `💳 Payment: <b>${paymentLabel}</b>`,
+    `Status: <b>${paymentStatus}</b>`,
+    "━━━━━━━━━━━━━━━━━━"
   );
 
   return lines.join("\n");
 }
 
+// ==========================================
+// SEND ORDER TO TELEGRAM
+// ==========================================
+
 export async function sendOrderToTelegram(order) {
   if (!TELEGRAM_BOT_TOKEN) {
-    throw new Error("Telegram bot token is not configured in src/config.js");
+    throw new Error("Telegram Bot Token is missing.");
   }
 
-  const body = {
-    chat_id: TELEGRAM_CHAT_ID,
-    text: buildOrderMessage(order),
-    parse_mode: "HTML",
-    disable_web_page_preview: true,
-  };
+  if (!TELEGRAM_CHAT_ID) {
+    throw new Error("Telegram Chat ID is missing.");
+  }
+
+  if (!order || !order.customer || !Array.isArray(order.items)) {
+    throw new Error("Invalid order information.");
+  }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
 
-  let resp;
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+  }, 20000);
+
   try {
-    resp = await fetch(TELEGRAM_API, {
+    const response = await fetch(TELEGRAM_API, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        text: buildOrderMessage(order),
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
       signal: controller.signal,
     });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(
+        data.description || `Telegram HTTP ${response.status}`
+      );
+    }
+
+    return {
+      success: true,
+      message_id: data.result?.message_id ?? null,
+      paymentStatus:
+        order.paymentMethod === "aba"
+          ? "Unverified"
+          : "Pay on Delivery",
+    };
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("Telegram request timed out.");
+    }
+
+    throw error;
+
   } finally {
     clearTimeout(timeoutId);
   }
-
-  const data = await resp.json().catch(() => ({}));
-
-  if (!resp.ok || !data.ok) {
-    const desc = data?.description || `Telegram HTTP ${resp.status}`;
-    throw new Error(`Telegram rejected the message: ${desc}`);
-  }
-
-  return {
-    message_id: data.result?.message_id ?? null,
-    paymentStatus:
-      order.paymentMethod === "aba" ? "Unverified" : "Pay on Delivery",
-  };
 }
